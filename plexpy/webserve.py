@@ -255,6 +255,10 @@ class WebInterface(object):
             "update_show_changelog": plexpy.CONFIG.UPDATE_SHOW_CHANGELOG,
             "first_run_complete": plexpy.CONFIG.FIRST_RUN_COMPLETE
         }
+        # The dashboard shell is stable and all of its data loads client-side,
+        # so allow the browser to reuse it briefly instead of re-rendering it
+        # on every navigation back to the home page.
+        cherrypy.response.headers['Cache-Control'] = 'private, max-age=30'
         return serve_template(template_name="index.html", title="Home", config=config)
 
     @cherrypy.expose
