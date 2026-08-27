@@ -97,6 +97,33 @@ def _compress_file(source, cache_base):
     return count
 
 
+def build_js_bundle(source_dir, files, name='bundle.js'):
+    """Concatenate small always-loaded scripts into one cached bundle.
+
+    The bundle (and its precompressed siblings) live in the asset cache and
+    are rebuilt at startup whenever any source file is newer.
+    """
+    sources = [os.path.join(source_dir, f) for f in files]
+    target = os.path.join(_cache_root(), 'js', name)
+    try:
+        newest = max(os.path.getmtime(s) for s in sources)
+        if not os.path.isfile(target) or os.path.getmtime(target) < newest:
+            parts = []
+            for source in sources:
+                with open(source, 'rb') as f:
+                    parts.append(f.read())
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, 'wb') as f:
+                f.write(b'\n;\n'.join(parts))
+            os.utime(target, (newest, newest))
+            logger.info("Tautulli WebStart :: Bundled %d scripts into %s.", len(sources), name)
+        _compress_file(target, target)
+    except OSError as e:
+        logger.warn("Tautulli WebStart :: Failed to build script bundle: %s", e)
+        return False
+    return True
+
+
 def _accepted_encodings():
     """The precompressed encodings the client accepts, best first."""
     try:
