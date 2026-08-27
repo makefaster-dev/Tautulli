@@ -27,6 +27,7 @@ import cherrypy_cors
 
 import plexpy
 from plexpy import logger
+from plexpy import precompress
 from plexpy import webauth
 from plexpy.helpers import create_https_certificates, hash_pms_uuid
 from plexpy.webserve import WebInterface, BaseRedirect
@@ -219,6 +220,15 @@ def initialize(options):
 
     cherrypy.tools.csrf = cherrypy.Tool('before_handler', webauth.check_csrf_token, priority=3)
     cherrypy.tools.secheaders = cherrypy.Tool('before_finalize', set_security_headers)
+    # Runs before tools.gzip (priority 80) so already-encoded responses are final.
+    cherrypy.tools.precompressed = cherrypy.Tool('before_finalize', precompress.serve_precompressed, priority=70)
+
+    static_root = os.path.join(plexpy.PROG_DIR, 'data')
+    precompress.precompress_static_assets({
+        'css': os.path.join(static_root, 'interfaces/default/css'),
+        'js': os.path.join(static_root, 'interfaces/default/js'),
+        'images': os.path.join(static_root, 'interfaces/default/images'),
+    })
 
     logger.info("Tautulli WebStart :: Thread Pool Size: %d.", plexpy.CONFIG.HTTP_THREAD_POOL)
     cherrypy.config.update(options_dict)
@@ -280,6 +290,9 @@ def initialize(options):
             'tools.staticdir.on': True,
             'tools.staticdir.dir': "interfaces/default/images",
             'tools.staticdir.content_types': {'svg': 'image/svg+xml'},
+            'tools.precompressed.on': True,
+            'tools.precompressed.root': os.path.join(plexpy.PROG_DIR, 'data'),
+            'tools.precompressed.dir': "interfaces/default/images",
             'tools.caching.on': True,
             'tools.caching.force': True,
             'tools.caching.delay': 0,
@@ -291,6 +304,10 @@ def initialize(options):
         '/css': {
             'tools.staticdir.on': True,
             'tools.staticdir.dir': "interfaces/default/css",
+            'tools.gzip.on': False,
+            'tools.precompressed.on': True,
+            'tools.precompressed.root': os.path.join(plexpy.PROG_DIR, 'data'),
+            'tools.precompressed.dir': "interfaces/default/css",
             'tools.caching.on': True,
             'tools.caching.force': True,
             'tools.caching.delay': 0,
@@ -313,6 +330,10 @@ def initialize(options):
         '/js': {
             'tools.staticdir.on': True,
             'tools.staticdir.dir': "interfaces/default/js",
+            'tools.gzip.on': False,
+            'tools.precompressed.on': True,
+            'tools.precompressed.root': os.path.join(plexpy.PROG_DIR, 'data'),
+            'tools.precompressed.dir': "interfaces/default/js",
             'tools.caching.on': True,
             'tools.caching.force': True,
             'tools.caching.delay': 0,
