@@ -27,6 +27,7 @@ import cherrypy_cors
 
 import plexpy
 from plexpy import logger
+from plexpy import precompress
 from plexpy import webauth
 from plexpy.helpers import create_https_certificates, hash_pms_uuid
 from plexpy.webserve import WebInterface, BaseRedirect
@@ -219,6 +220,27 @@ def initialize(options):
 
     cherrypy.tools.csrf = cherrypy.Tool('before_handler', webauth.check_csrf_token, priority=3)
     cherrypy.tools.secheaders = cherrypy.Tool('before_finalize', set_security_headers)
+    # Runs before tools.gzip (priority 80) so already-encoded responses are final.
+    cherrypy.tools.precompressed = cherrypy.Tool('before_finalize', precompress.serve_precompressed, priority=70)
+
+    static_root = os.path.join(plexpy.PROG_DIR, 'data')
+    precompress.precompress_static_assets({
+        'css': os.path.join(static_root, 'interfaces/default/css'),
+        'js': os.path.join(static_root, 'interfaces/default/js'),
+        'images': os.path.join(static_root, 'interfaces/default/images'),
+    })
+    # The small libraries every page loads, merged into one request.
+    # Order matters: moment-duration-format extends moment, which is loaded
+    # by its own script tag before the bundle.
+    precompress.build_js_bundle(os.path.join(static_root, 'interfaces/default/js'), [
+        'bootstrap-hover-dropdown.min.js',
+        'moment-duration-format.min.js',
+        'pnotify.custom.min.js',
+        'platform.min.js',
+        'ipaddr.min.js',
+        'jquery.tripleclick.min.js',
+        'blurhash_pure_js_port.min.js',
+    ])
 
     logger.info("Tautulli WebStart :: Thread Pool Size: %d.", plexpy.CONFIG.HTTP_THREAD_POOL)
     cherrypy.config.update(options_dict)
@@ -280,6 +302,9 @@ def initialize(options):
             'tools.staticdir.on': True,
             'tools.staticdir.dir': "interfaces/default/images",
             'tools.staticdir.content_types': {'svg': 'image/svg+xml'},
+            'tools.precompressed.on': True,
+            'tools.precompressed.root': os.path.join(plexpy.PROG_DIR, 'data'),
+            'tools.precompressed.dir': "interfaces/default/images",
             'tools.caching.on': True,
             'tools.caching.force': True,
             'tools.caching.delay': 0,
@@ -291,6 +316,10 @@ def initialize(options):
         '/css': {
             'tools.staticdir.on': True,
             'tools.staticdir.dir': "interfaces/default/css",
+            'tools.gzip.on': False,
+            'tools.precompressed.on': True,
+            'tools.precompressed.root': os.path.join(plexpy.PROG_DIR, 'data'),
+            'tools.precompressed.dir': "interfaces/default/css",
             'tools.caching.on': True,
             'tools.caching.force': True,
             'tools.caching.delay': 0,
@@ -313,6 +342,25 @@ def initialize(options):
         '/js': {
             'tools.staticdir.on': True,
             'tools.staticdir.dir': "interfaces/default/js",
+            'tools.gzip.on': False,
+            'tools.precompressed.on': True,
+            'tools.precompressed.root': os.path.join(plexpy.PROG_DIR, 'data'),
+            'tools.precompressed.dir': "interfaces/default/js",
+            'tools.caching.on': True,
+            'tools.caching.force': True,
+            'tools.caching.delay': 0,
+            'tools.expires.on': True,
+            'tools.expires.secs': 60 * 60 * 24 * 30,  # 30 days
+            'tools.sessions.on': False,
+            'tools.auth.on': False,
+        },
+        '/js/bundle.js': {
+            'tools.staticfile.on': True,
+            'tools.staticfile.filename': os.path.join(plexpy.DATA_DIR, 'asset_cache', 'js', 'bundle.js'),
+            'tools.gzip.on': False,
+            'tools.precompressed.on': True,
+            'tools.precompressed.root': os.path.join(plexpy.DATA_DIR, 'asset_cache'),
+            'tools.precompressed.dir': "js",
             'tools.caching.on': True,
             'tools.caching.force': True,
             'tools.caching.delay': 0,

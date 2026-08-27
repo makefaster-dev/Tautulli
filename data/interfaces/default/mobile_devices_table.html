@@ -91,13 +91,15 @@ DOCUMENTATION :: END
     }
 
     function generateQRCode(url) {
-        $('#api_qr_code').empty().kjua({
-            text: url + '|' + $('#api_qr_token').val(),
-            render: 'canvas',
-            ecLevel: 'H',
-            size: 256,
-            fill: '#000',
-            back: '#eee'
+        loadScriptOnce('js/kjua.min.js').then(function () {
+            $('#api_qr_code').empty().kjua({
+                text: url + '|' + $('#api_qr_token').val(),
+                render: 'canvas',
+                ecLevel: 'H',
+                size: 256,
+                fill: '#000',
+                back: '#eee'
+            });
         });
     }
 

@@ -17,8 +17,6 @@
     <meta name="csrf-token" content="${_csrf_token}">
     <link href="${http_root}css/bootstrap3/bootstrap.min.css" rel="stylesheet">
     <link href="${http_root}css/pnotify.custom.min.css" rel="stylesheet" />
-    <link href="${http_root}css/selectize.bootstrap3.css" rel="stylesheet" />
-    <link href="${http_root}css/selectize.min.css" rel="stylesheet" />
     <link href="${http_root}css/tautulli.css${cache_param}" rel="stylesheet">
     <link href="${http_root}css/opensans.min.css" rel="stylesheet">
     <link href="${http_root}css/font-awesome.all.min.css" rel="stylesheet">
@@ -244,7 +242,7 @@ ${next.modalIncludes()}
                         </p>
                         <p>
                             <a href="${anon_url('https://github.com/sponsors/JonnyWong16')}" target="_blank" rel="noreferrer" class="btn btn-default donate-btn donate-btn-github">
-                                <img src="images/octicons-heart-16.svg" alt="" aria-hidden="true" height="24"> Sponsor
+                                <img src="images/octicons-heart-16.svg" alt="" aria-hidden="true" height="24" loading="lazy"> Sponsor
                             </a>
                         </p>
                         <p class="small-muted">(GitHub does not have a fee)</p>
@@ -255,7 +253,7 @@ ${next.modalIncludes()}
                         </p>
                         <p>
                             <a href="${anon_url('https://www.patreon.com/join/tautulli')}" target="_blank" rel="noreferrer" class="donate-btn donate-btn-patreon">
-                                <img src="images/patreon-lockup-horizontal.svg" alt="Patreon" height="36">
+                                <img src="images/patreon-lockup-horizontal.svg" alt="Patreon" height="36" loading="lazy">
                             </a>
                         </p>
                         <p class="small-muted">(Patreon has a fee)</p>
@@ -266,7 +264,7 @@ ${next.modalIncludes()}
                         </p>
                         <p>
                             <a href="${anon_url('https://donate.stripe.com/5kA7vnb7dczVbxC9AA')}" target="_blank" rel="noreferrer" class="donate-btn donate-btn-stripe">
-                                <img src="images/stripe-wordmark-white.svg" alt="Stripe" height="36">
+                                <img src="images/stripe-wordmark-white.svg" alt="Stripe" height="36" loading="lazy">
                             </a>
                         </p>
                         <p class="small-muted">(Stripe has a fee)</p>
@@ -277,7 +275,7 @@ ${next.modalIncludes()}
                         </p>
                         <p>
                             <a href="${anon_url('https://www.paypal.com/donate/?hosted_button_id=CUHSQ99KAKC5Q')}" target="_blank" rel="noreferrer" class="donate-btn donate-btn-paypal">
-                                <img src="images/paypal-logo-black.svg" alt="PayPal" height="36">
+                                <img src="images/paypal-logo-black.svg" alt="PayPal" height="36" loading="lazy">
                             </a>
                         </p>
                         <p class="small-muted">(PayPal has a fee)</p>
@@ -324,18 +322,10 @@ ${next.modalIncludes()}
 
 <script src="${http_root}js/jquery-3.6.0.min.js"></script>
 <script src="${http_root}js/bootstrap.min.js"></script>
-<script src="${http_root}js/bootstrap-hover-dropdown.min.js"></script>
-<script src="${http_root}js/moment-with-locales.min.js"></script>
-<script src="${http_root}js/moment-duration-format.min.js"></script>
-<script src="${http_root}js/pnotify.custom.min.js"></script>
-<script src="${http_root}js/platform.min.js"></script>
-<script src="${http_root}js/ipaddr.min.js"></script>
-<script src="${http_root}js/selectize.min.js"></script>
-<script src="${http_root}js/jquery.tripleclick.min.js"></script>
-<script src="${http_root}js/blurhash_pure_js_port.min.js"></script>
+<script src="${http_root}js/moment.min.js"></script>
+<script src="${http_root}js/bundle.js${cache_param}"></script>
 <script src="${http_root}js/script.js${cache_param}"></script>
 <script src="${http_root}js/ajaxNotifications.js"></script>
-<script src="${http_root}js/kjua.min.js"></script>
 <script>
     % if _session['user_group'] == 'admin':
     $('body').on('click', '#updateDismiss', function() {
@@ -433,16 +423,18 @@ ${next.modalIncludes()}
 
     $('#crypto-select').change(function() {
         var address = $(this).val();
-        $('#crypto-qrcode').empty().kjua({
-            text: address,
-            render: 'canvas',
-            ecLevel: 'H',
-            size: 256,
-            fill: '#000',
-            back: '#eee'
-        }).show();
-        $('#crypto-address-value').text(address);
-        $('#crypto-address').show();
+        loadScriptOnce('${http_root}js/kjua.min.js').then(function () {
+            $('#crypto-qrcode').empty().kjua({
+                text: address,
+                render: 'canvas',
+                ecLevel: 'H',
+                size: 256,
+                fill: '#000',
+                back: '#eee'
+            }).show();
+            $('#crypto-address-value').text(address);
+            $('#crypto-address').show();
+        });
     })
 
     % endif

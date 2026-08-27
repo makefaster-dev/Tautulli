@@ -14,6 +14,8 @@
     available_newsletter_agents = sorted(newsletters.available_newsletter_agents(), key=lambda k: k['label'].lower())
 %>
 <%def name="headIncludes()">
+<link href="${http_root}css/selectize.bootstrap3.css" rel="stylesheet" />
+<link href="${http_root}css/selectize.min.css" rel="stylesheet" />
 </%def>
 
 <%def name="headerIncludes()">
@@ -2170,6 +2172,7 @@ Rating: {rating}/10   --> Rating: /10
 </%def>
 
 <%def name="javascriptIncludes()">
+<script src="${http_root}js/selectize.min.js"></script>
 <script src="${http_root}js/parsley.min.js"></script>
 <script src="${http_root}js/Sortable.min.js"></script>
 <script src="${http_root}js/jquery.inputaffix.min.js"></script>

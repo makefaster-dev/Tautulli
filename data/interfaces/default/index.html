@@ -1,5 +1,11 @@
 <%inherit file="base.html"/>
 
+<%def name="caller_error_suffix()">\
+% if _session['user_group'] == 'admin':
+ Check the <a href="logs">logs</a> and verify your server connection in the <a href="settings#tab_tabs-plex_media_server">settings</a>.\
+% endif
+</%def>
+
 <%def name="headIncludes()">
 <link href="${http_root}css/jquery.scrollbar.css" rel="stylesheet">
 </%def>
@@ -27,8 +33,12 @@
                 <div class="text-muted" id="dashboard-checking-activity"><i class="fa fa-refresh fa-spin"></i>&nbsp; Checking for activity...</div>
                 % elif not config['first_run_complete']:
                 <div id="dashboard-no-activity" class="text-muted">The Tautulli setup wizard has not been completed. Please click <a href="welcome">here</a> to go to the setup wizard.</div>
-                % else:
+                % elif PLEX_SERVER_UP is None:
                 <div class="text-muted" id="dashboard-checking-activity"><i class="fa fa-refresh fa-spin"></i>&nbsp; Tautulli is connecting to the Plex server...</div>
+                % else:
+                ## The connection state is already known to be down, so render
+                ## the final message instead of making the client fetch it.
+                <div id="dashboard-no-activity" class="text-muted">There was an error communicating with your Plex Server.${caller_error_suffix()}</div>
                 % endif
             </div>
         </div>
@@ -127,8 +137,10 @@
             <div id="recentlyAdded" style="margin-right: -15px;">
                 % if PLEX_SERVER_UP:
                 <div id="dashboard-checking-recently-added" class="text-muted"><i class="fa fa-refresh fa-spin"></i>&nbsp; Looking for new items...</div>
-                % else:
+                % elif PLEX_SERVER_UP is None:
                 <div id="dashboard-no-recently-added" class="text-muted"><i class="fa fa-refresh fa-spin"></i>&nbsp; Tautulli is connecting to your Plex server...</div>
+                % else:
+                <div id="dashboard-no-recently-added" class="text-muted">There was an error communicating with your Plex Server.${caller_error_suffix()}</div>
                 % endif
             </div>
         </div>
@@ -216,6 +228,7 @@
 </%def>
 
 <%def name="javascriptIncludes()">
+<% from plexpy import PLEX_SERVER_UP %>
 <script src="${http_root}js/jquery.scrollbar.min.js"></script>
 <script src="${http_root}js/jquery.mousewheel.min.js"></script>
 <script>
@@ -256,29 +269,40 @@
 
     % if 'current_activity' in config['home_sections'] or 'recently_added' in config['home_sections']:
     var server_status;
+    function applyServerStatus(data) {
+        if (data.connected === true) {
+            clearInterval(server_status);
+            % if 'current_activity' in config['home_sections']:
+            $('#currentActivity').html('<div id="dashboard-checking-activity" class="text-muted"><i class="fa fa-refresh fa-spin"></i>&nbsp; Checking for activity...</div>');
+            activityConnected();
+            % endif
+            % if 'recently_added' in config['home_sections']:
+            $('#recentlyAdded').html('<div id="dashboard-checking-recently-added" class="text-muted"><i class="fa fa-refresh fa-spin"></i>&nbsp; Looking for new items...</div>');
+            recentlyAddedConnected();
+            % endif
+        } else if (data.connected === false) {
+            clearInterval(server_status);
+            % if 'current_activity' in config['home_sections']:
+            $('#currentActivity').html('<div id="dashboard-no-activity" class="text-muted">' + error_msg + '</div>');
+            % endif
+            % if 'recently_added' in config['home_sections']:
+            $('#recentlyAdded').html('<div id="dashboard-no-recently-added" class="text-muted">' + error_msg + '</div>');
+            % endif
+        }
+    }
+    % if PLEX_SERVER_UP:
+    ## The connection state is already known at render time, so act on it as
+    ## soon as the page is ready instead of waiting for the first status poll.
+    $(function () {
+        applyServerStatus({connected: true});
+    });
+    % elif PLEX_SERVER_UP is None:
     server_status = setInterval(function() {
-        $.getJSON('server_status', function (data) {
-            if (data.connected === true) {
-                clearInterval(server_status);
-                % if 'current_activity' in config['home_sections']:
-                $('#currentActivity').html('<div id="dashboard-checking-activity" class="text-muted"><i class="fa fa-refresh fa-spin"></i>&nbsp; Checking for activity...</div>');
-                activityConnected();
-                % endif
-                % if 'recently_added' in config['home_sections']:
-                $('#recentlyAdded').html('<div id="dashboard-checking-recently-added" class="text-muted"><i class="fa fa-refresh fa-spin"></i>&nbsp; Looking for new items...</div>');
-                recentlyAddedConnected();
-                % endif
-            } else if (data.connected === false) {
-                clearInterval(server_status);
-                % if 'current_activity' in config['home_sections']:
-                $('#currentActivity').html('<div id="dashboard-no-activity" class="text-muted">' + error_msg + '</div>');
-                % endif
-                % if 'recently_added' in config['home_sections']:
-                $('#recentlyAdded').html('<div id="dashboard-no-recently-added" class="text-muted">' + error_msg + '</div>');
-                % endif
-            }
-        });
+        $.getJSON('server_status', applyServerStatus);
     }, 1000);
+    % endif
+    ## When the server is known to be down the message is already rendered
+    ## into the document, so there is nothing to fetch or apply.
     % endif
 </script>
 % if 'current_activity' in config['home_sections']:
