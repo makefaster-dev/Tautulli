@@ -51,6 +51,18 @@ if (['IE', 'Microsoft Edge', 'IE Mobile'].indexOf(p.name) > -1) {
     }
 }
 
+var _loaded_scripts = {};
+function loadScriptOnce(url) {
+    if (!_loaded_scripts[url]) {
+        _loaded_scripts[url] = $.ajax({
+            url: url,
+            dataType: 'script',
+            cache: true
+        });
+    }
+    return _loaded_scripts[url];
+}
+
 function initConfigCheckbox(elem, toggleElem, reverse) {
     toggleElem = (toggleElem === undefined) ? null : toggleElem;
     reverse = (reverse === undefined) ? false : reverse;
